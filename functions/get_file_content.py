@@ -1,4 +1,20 @@
 import os
+from google.genai import types
+
+
+schema_get_file_content = types.FunctionDeclaration(
+    name="get_file_content",
+    description="Extract the first 10,000 bytes of text from the requested file. It's location is relative to working directory",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="The location of the file to read from, relative the working directory",
+            ),
+        },
+    ),
+)
 
 
 MAX_CHARS = 10000

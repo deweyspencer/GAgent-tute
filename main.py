@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from prompts import system_prompt
-
+from call_function import available_functions
 
 def main():
     parser = argparse.ArgumentParser(description="Chatbot")
@@ -21,11 +21,13 @@ def main():
 
     client = genai.Client(api_key=api_key)
 
+    config = types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt)
+
     response = client.models.generate_content(
         model="gemini-2.5-flash-lite",
         #model="gemma-3-12b-it",
         contents=messages,
-        config=types.GenerateContentConfig(system_instruction=system_prompt)
+        config=config
     )
 
     if response.usage_metadata:
@@ -36,8 +38,11 @@ def main():
     else:
         raise RuntimeError("No response.usage_metadata is availalbe – request failed?")
 
-    print(f"Response:")
-    print(response.text)
+    if response.function_calls:
+        for func in response.function_calls:
+            print(f"Calling function: {func.name}({func.args})")
+    else:
+        print(f"Response:\n{response.text}")
 
 
 if __name__ == "__main__":

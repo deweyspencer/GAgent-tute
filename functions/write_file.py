@@ -1,4 +1,24 @@
 import os
+from google.genai import types
+
+
+schema_write_file = types.FunctionDeclaration(
+    name="write_file",
+    description="Persist the content into the provided file path, relative to the working direcotry. Any subdirectories that are part of the file path will be created if they don't already exist.",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="File name and directory path where contents should be stored, relative to the working directory (default is the working directory itself)",
+            ),
+            "content": types.Schema(
+                type=types.Type.STRING,
+                description="The content of the file to be created",
+            ),
+        },
+    ),
+)
 
 
 def write_file(working_directory, file_path, content):

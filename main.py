@@ -23,42 +23,50 @@ def main():
 
     config = types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt)
 
-    response = client.models.generate_content(
-        model="gemini-2.5-flash-lite",
-        #model="gemma-3-12b-it",
-        contents=messages,
-        config=config
-    )
+    # Agent Loop – limited to 20 iterations ...
+    for _ in range(20):
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=messages,
+            config=config
+        )
 
-    if response.usage_metadata:
-        if args.verbose:
-            print(f"User prompt: {args.user_prompt}")
-            print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
-            print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
-    else:
-        raise RuntimeError("No response.usage_metadata is availalbe – request failed?")
+        for entry in response.candidates:
+            if entry.content:
+                messages.append(types.Content(role="assistant", parts=entry.content.parts))
 
-    if response.function_calls:
-        for func in response.function_calls:
-            print(f"Calling function: {func.name}({func.args})")
-            fc_results = call_function(func, verbose=args.verbose)
-
-            # Traverse the result and throw exceptions as needed
-            if not bool(fc_results.parts):
-                raise Exception("We've got no parts down here")
-            if not bool(fc_results.parts[0].function_response): 
-                raise Exception("No no function_response in parts[0]")
-            if not bool(fc_results.parts[0].function_response.response): 
-                raise Exception("There is no response body")
-
+        if response.usage_metadata:
             if args.verbose:
-                print(f"-> {fc_results.parts[0].function_response.response}")
-            results = [fc_results.parts[0]]
+                print(f"User prompt: {args.user_prompt}")
+                print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+                print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+        else:
+            raise RuntimeError("No response.usage_metadata is availalbe – request failed?")
+
+        if response.function_calls:
+            for func in response.function_calls:
+                print(f"Calling function: {func.name}({func.args})")
+                fc_results = call_function(func, verbose=args.verbose)
+
+                # Traverse the result and throw exceptions as needed
+                if not bool(fc_results.parts):
+                    raise Exception("We've got no parts down here")
+                if not bool(fc_results.parts[0].function_response): 
+                    raise Exception("No no function_response in parts[0]")
+                if not bool(fc_results.parts[0].function_response.response): 
+                    raise Exception("There is no response body")
+
+                if args.verbose:
+                    print(f"-> {fc_results.parts[0].function_response.response}")
+
+                messages.append(types.Content(role="user", parts=[fc_results.parts[0]]))
 
 
-    else:
-        print(f"Response:\n{response.text}")
-
+        else:
+            print(f"Response:\n{response.text}")
+            exit(0)
+    print("Exceeded maximum number of iterations")
+    exit(1)
 
 if __name__ == "__main__":
     main()
